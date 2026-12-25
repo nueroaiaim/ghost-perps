@@ -1,0 +1,11 @@
+# Ghost Perps Desk - native desktop app (the local trading desk).
+# The competitions backend is separate and stays on the web (see requirements.txt).
+
+# desk runtime
+aiohttp>=3.9
+keyring>=24
+websockets>=12
+
+# native window + packaging
+pywebview>=5
+pyinstaller>=6

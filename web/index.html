@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Perps · Paper Trading</title>
+<link rel="icon" type="image/svg+xml" href="/web/favicon.svg">
+<link rel="stylesheet" href="/web/styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="plimsoll" viewBox="0 0 48 48">
+  <g opacity="0.4" stroke="currentColor" fill="none" stroke-linecap="round">
+    <line x1="19" y1="11" x2="19" y2="37" stroke-width="2.4"/>
+    <rect x="15" y="17" width="8" height="14" rx="2" stroke-width="2"/>
+  </g>
+  <line x1="29" y1="9" x2="29" y2="39" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="24" y="16" width="10" height="16" rx="2.2" fill="currentColor"/>
+</symbol></svg>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <div class="login-aura"></div>
+  <div class="login-card">
+    <div class="login-brand"><svg><use href="#plimsoll"/></svg><span class="wm">ghost<b>perps</b></span></div>
+    <p class="login-tag">paper-trade the perps, on the live feed</p>
+    <div class="login-chips"><span>live prices</span><span>real rules</span><span>full journal</span></div>
+    <form id="loginForm" autocomplete="off">
+      <input id="loginEmail" type="email" placeholder="you@email.com" autocomplete="username">
+      <input id="loginPass" type="password" placeholder="password" autocomplete="current-password">
+      <button class="btn gold" type="submit" id="loginBtn">Sign in <span class="arr">→</span></button>
+    </form>
+    <button class="btn ghost" id="loginDemo">Continue to the demo</button>
+    <p class="login-foot">Local app — your sign-in stays on this device, never sent anywhere.</p>
+  </div>
+  <p class="login-mark">v2.2 · Ghost Perps Builders</p>
+</div>
+
+<!-- ============ GATEWAY (account setup) ============ -->
+<div id="gate" style="display:none"><div class="wrap">
+  <div class="left">
+    <div class="brandrow"><svg><use href="#plimsoll"/></svg><span class="wm">ghost<b>perps</b></span><span class="ver">v2.2</span></div>
+    <h1 class="hero-h">Set up your account.</h1>
+    <p class="hero-sub">Pick an account and instrument, then paper-trade it against the real rules.</p>
+  </div>
+
+  <div class="right">
+    <div id="gateLive">
+      <label>MFP Live, read-only API key</label>
+      <input id="gateKey" type="password" placeholder="paste your key">
+      <div class="gate-keyrow">
+        <button class="btn sm ghost" id="gateTestBtn">Test connection</button>
+        <button class="btn sm ghost" id="gateDiagBtn">Diagnose feed</button>
+        <span class="note-inline" id="gateKeyState" style="margin:0"></span>
+      </div>
+      <pre id="gateTestOut" class="note-inline" style="display:none;white-space:pre-wrap;font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;max-height:220px;overflow:auto"></pre>
+    </div>
+    <label>Account type</label>
+    <select id="gatePreset"></select>
+    <div id="gateCustom" style="display:none">
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label>Start $</label><input id="cStart" class="num" type="number" value="10000"></div>
+        <div style="flex:1"><label>Max loss $</label><input id="cMax" class="num" type="number" value="500"></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><label>Target $</label><input id="cTarget" class="num" type="number" value="1000"></div>
+        <div style="flex:1"><label>Daily loss $</label><input id="cDaily" class="num" type="number" placeholder="none"></div>
+      </div>
+      <label><input type="checkbox" id="cTrailing"> trailing floor (off = static)</label>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <div style="flex:1"><label>Instrument</label>
+        <select id="gateMarket">
+          <optgroup label="Index"><option value="NAS100">NAS100</option><option value="NQ">NQ (CME)</option><option value="ES">ES (CME)</option></optgroup>
+          <optgroup label="Crypto perps"><option value="BTC">BTC</option><option value="ETH">ETH</option><option value="SOL">SOL</option><option value="HYPE">HYPE</option><option value="BNB">BNB</option><option value="XRP">XRP</option><option value="DOGE">DOGE</option><option value="AVAX">AVAX</option><option value="LINK">LINK</option></optgroup>
+        </select></div>
+      <div style="flex:1"><label>Timeframe</label>
+        <select id="gateTf">
+          <option value="1m" selected>1-minute</option><option value="5m">5-minute</option>
+          <option value="15m">15-minute</option><option value="30m">30-minute</option>
+          <option value="1h">1-hour</option><option value="4h">4-hour</option><option value="D">Daily</option>
+        </select></div>
+    </div>
+    <button class="btn gold gate-start" id="gateStart">Start trading</button>
+  </div>
+</div></div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <aside class="rail">
+      <div class="brand"><svg><use href="#plimsoll"/></svg><span>ghost<b>perps</b></span></div>
+      <nav class="tabs">
+        <div class="navitem on" data-view="desk"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 3 6-7"/><path d="M3 21h18"/></svg>Trade</div>
+        <div class="navitem" data-view="journal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M9 8h7M9 12h7M9 16h4"/></svg>Journal</div>
+        <div class="navitem" data-view="analytics"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</div>
+        <div class="navitem" data-view="year"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Year</div>
+        <div class="navitem" data-view="calendar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Calendar</div>
+        <div class="navitem" data-view="account"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Account</div>
+        <div class="navitem" data-view="playbooks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 012-2h9l5 5v11a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M9 13l2 2 4-4"/></svg>Playbooks</div>
+        <div class="navitem" data-view="bots"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="2"/><path d="M12 7V4M9 13h.01M15 13h.01M9 2h6"/></svg>Bots</div>
+        <div class="navitem" data-view="comps"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0z"/><path d="M5 5H3v2a3 3 0 003 3M19 5h2v2a3 3 0 01-3 3"/></svg>Competitions</div>
+      </nav>
+      <div class="spacer"></div>
+      <div class="foot" id="railFoot">live</div>
+  </aside>
+  <div class="main">
+    <header class="statusbar">
+      <div class="sb-id">
+        <span class="sb-mkt" id="stMarket">NAS100</span>
+        <span class="sb-sess faint" id="stDay"></span>
+        <span class="sb-tf faint"><span class="cap">TF</span> <span id="stTf">1m</span></span>
+      </div>
+      <div class="sb-funds">
+        <div class="sb-fund"><span class="cap">Balance</span><span class="num" id="hdrBalance">—</span></div>
+        <div class="sb-fund"><span class="cap">Equity</span><span class="num" id="gaugeEq">—</span></div>
+      </div>
+      <div class="sb-bars">
+        <div class="sb-bar"><div class="sb-bar-top"><span class="cap">Daily Loss</span><span class="num faint" id="barDailyTxt">—</span></div><div class="pbar"><div class="pbar-fill daily" id="barDaily"></div></div></div>
+        <div class="sb-bar"><div class="sb-bar-top"><span class="cap">Max Drawdown</span><span class="num faint" id="barDDTxt">—</span></div><div class="pbar"><div class="pbar-fill dd" id="barDD"></div></div></div>
+        <div class="sb-bar"><div class="sb-bar-top"><span class="cap">Profit Target</span><span class="num faint" id="barTgtTxt">—</span></div><div class="pbar"><div class="pbar-fill tgt" id="barTgt"></div></div></div>
+      </div>
+      <div class="sb-right">
+        <span class="livetag" id="tapeLive"><span class="live-dot"></span>LIVE · MFP feed</span>
+        <span class="num faint" id="hdrClock"></span>
+        <span class="dot no" id="tapePayout" title="payout eligibility"></span>
+      </div>
+  </header>
+
+  <!-- BACKTEST -->
+  <section class="view on" id="view-desk">
+    <div class="deskhead">
+      <button class="chip acct" id="acctChip">
+        <span class="acct-dot" id="acctDot"></span>
+        <span class="acct-name" id="acctName">Account</span>
+        <span class="chev">▾</span>
+      </button>
+      <div class="acct-menu" id="acctMenu"></div>
+      <button class="chip asset" id="assetChip"><span id="assetName">NAS100</span> <span class="chev">▾</span></button>
+      <div class="asset-menu" id="assetMenu"></div>
+      <span class="chip lev" id="levChip">—</span>
+      <div class="hpx"><span class="hpx-v num" id="lastPx">—</span><span class="hpx-c num" id="pxChg"></span></div>
+      <span class="livetag" id="headLive"></span>
+      <div class="spacer"></div>
+    </div>
+    <div id="deskBanner"></div>
+    <div class="desk">
+      <div class="panel bare chartpanel">
+        <div class="tfbar" id="tfbar"></div>
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
+          <div class="drawbar" id="drawbar" style="display:none"></div>
+          <div class="draw-popup" id="drawPopup" style="display:none"></div>
+          <button class="chartcog" id="chartCog" title="Chart settings">&#9881;</button>
+        </div>
+        <div class="deskctrl">
+          <button class="btn sm" id="indicatorsBtn">ƒ Indicators</button>
+          <button class="btn sm" id="drawToggle">✎ Draw</button>
+          <div class="spacer" style="flex:1"></div>
+          <span class="faint num" id="barInfo"></span>
+        </div>
+      </div>
+      <div class="panel ordercol">
+        <div id="ticket">
+          <div class="card-head"><span class="ch-dot"></span>Order<span class="ch-sub" id="otSub">market</span></div>
+          <div class="ord-types" id="ordTypes">
+            <button data-ot="market" class="on">Market</button>
+            <button data-ot="limit">Limit</button>
+            <button data-ot="stop">Stop</button>
+            <button data-ot="stop_limit">Stop-Lmt</button>
+          </div>
+          <div class="ord-side">
+            <button class="oside long on" id="sideLong">Buy / Long</button>
+            <button class="oside short" id="sideShort">Sell / Short</button>
+          </div>
+          <div class="ord-kv"><span>Mark price</span><span class="num" id="markPx">—</span></div>
+          <div id="trigFields" style="display:none">
+            <label id="trigLabel">Trigger price</label>
+            <input id="trigPrice" class="num" type="number" step="0.25">
+            <div id="limitWrap" style="display:none">
+              <label>Limit price</label><input id="limitPrice" class="num" type="number" step="0.25">
+            </div>
+          </div>
+          <div class="lev-block">
+            <label>Leverage <span class="num" id="levVal" style="color:var(--gold)">—</span></label>
+            <input id="levSlider" class="slider lev-slider" type="range" min="1" max="40" step="1" value="40">
+            <div class="lev-ends"><span>1×</span><span id="levEnd" class="faint">40× max</span></div>
+          </div>
+          <label>Size <span class="faint num" id="maxSize"></span></label>
+          <input id="size" class="num" type="number" step="0.1" value="1">
+          <input id="sizePct" class="slider" type="range" min="0" max="100" value="0">
+          <div class="quick" id="quickSize">
+            <button data-q="25">25%</button><button data-q="50">50%</button>
+            <button data-q="75">75%</button><button data-q="100">Max</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="tpslToggle"> Take Profit / Stop Loss</label>
+          <div id="tpslFields" style="display:none">
+            <label>Stop price</label><input id="stop" class="num" type="number" step="0.25">
+            <label>Target price</label><input id="target" class="num" type="number" step="0.25">
+          </div>
+          <div class="ord-kv"><span>Est. entry</span><span class="num" id="estEntry">—</span></div>
+          <div class="ord-kv"><span>Est. liquidation</span><span class="num" id="estLiq">—</span></div>
+          <div class="risk-panel">
+            <div class="ord-kv"><span>Risk / Reward</span><span class="num" id="rpRR">—</span></div>
+            <div class="ord-kv"><span>Margin</span><span class="num" id="rpMargin">—</span></div>
+            <div class="ord-kv"><span>Risk % of acct</span><span class="num" id="rpRisk">—</span></div>
+          </div>
+          <p class="note-inline" id="riskPreview"></p>
+          <button class="btn gold ord-submit long" id="submitOrder">Buy / Long</button>
+          <div id="pendingList" class="pending-list"></div>
+        </div>
+        <div id="manage" style="display:none">
+          <div class="card-head"><span class="ch-dot live"></span>Position<span class="ch-sub">open</span></div>
+          <div class="pos-head">
+            <span class="pos-side num" id="posSide"></span>
+            <span class="pos-pnl num" id="posPnl"></span>
+          </div>
+          <div class="pos-grid" id="posGrid"></div>
+          <div class="tpsl-set">
+            <div><label>Stop</label><input id="newStop" class="num" type="number" step="0.25"></div>
+            <div><label>Target</label><input id="newTarget" class="num" type="number" step="0.25"></div>
+          </div>
+          <div class="pos-actions">
+            <button class="btn" id="setStopBtn">Set SL/TP</button>
+            <button class="btn danger" id="closeBtn" style="flex:1">Close position</button>
+          </div>
+          <p class="note-inline faint">Tip: drag the stop / target lines on the chart to adjust them.</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel posdock" id="posDock">
+      <div class="posdock-tabs">
+        <button class="pd-tab on" data-pd="open">Positions <span class="pd-badge" id="pdOpenN">0</span></button>
+        <button class="pd-tab" data-pd="orders">Orders <span class="pd-badge" id="pdOrdersN">0</span></button>
+        <button class="pd-tab" data-pd="history">History</button>
+      </div>
+      <div class="posdock-body" id="posDockBody"></div>
+    </div>
+  </section>
+
+
+  <section class="view" id="view-account">
+    <div class="masthead"><h2>Account</h2><span class="sub">your evaluation, scored against the real MFP rules</span></div>
+    <div id="acctDash"></div>
+  </section>
+
+  <section class="view" id="view-year">
+    <div class="masthead"><h2>Year in Review</h2><span class="sub" id="yrLabel"></span><div class="spacer"></div>
+      <button class="btn sm" id="yrPrev">‹</button><button class="btn sm" id="yrNext">›</button></div>
+    <div id="yearBody"></div>
+  </section>
+
+  <section class="view" id="view-journal">
+    <div class="masthead"><h2>Journal</h2><span class="sub">every trade, scored and screenshotted</span><div class="spacer"></div>
+      <select id="fSide" style="width:auto"><option value="">All sides</option><option value="long">Long</option><option value="short">Short</option></select>
+      <select id="fResult" style="width:auto"><option value="">Win &amp; loss</option><option value="win">Wins</option><option value="loss">Losses</option></select>
+      <select id="fGrade" style="width:auto"><option value="">All grades</option><option>A</option><option>B</option><option>C</option><option>D</option><option>F</option></select>
+      <select id="jAcct" style="width:auto"></select>
+      <button class="btn sm danger" id="clearHist" style="width:auto">Clear history</button>
+    </div>
+    <div class="panel" style="padding:0;max-height:calc(100vh - 210px);overflow:auto">
+      <table id="jtable"><thead><tr><th></th><th>Closed</th><th>Mkt</th><th>Side</th><th>R</th><th>P&amp;L</th><th>Reason</th><th>Grade</th><th>Setup</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section class="view" id="view-analytics"><div id="analyticsBody"></div></section>
+
+  <section class="view" id="view-calendar">
+    <div class="masthead"><h2>Calendar</h2><span class="sub" id="calLabel"></span><div class="spacer"></div>
+      <select id="cAcct" style="width:auto"></select>
+      <button class="btn sm" id="calPrev">‹</button><button class="btn sm" id="calNext">›</button></div>
+    <div id="calWrap"></div>
+  </section>
+
+  <section class="view" id="view-playbooks">
+    <div class="masthead"><h2>Playbooks</h2><span class="sub">the setups you actually trade</span><div class="spacer"></div>
+      <button class="btn gold sm" id="newPlaybook">New playbook</button></div>
+    <div id="playbookList"></div>
+  </section>
+
+  <section class="view" id="view-bots">
+    <div class="masthead"><h2>Bots</h2><span class="sub">write a Python strategy, backtest it, run it live on the MFP feed</span>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" id="botTemplate">Load starter</button>
+    </div>
+    <div class="bots-wrap">
+      <div class="bots-edit">
+        <div class="bots-controls">
+          <label>Market <select id="botMarket"></select></label>
+          <label>Size <input id="botSize" type="number" min="0" step="0.1" value="1"></label>
+          <label>Account <select id="botPreset"><option value="elite_10k">Elite 10K</option></select></label>
+          <div class="spacer"></div>
+          <button class="btn sm" id="botBacktest">Backtest</button>
+          <button class="btn gold sm" id="botDeploy">Deploy live</button>
+        </div>
+        <textarea id="botCode" spellcheck="false" rows="20" placeholder="class MyStrat(Strategy):
+    def on_bar(self, ctx):
+        ...  # click “Load starter” for a worked example"></textarea>
+        <div class="bots-hint" id="botHint">Backtest runs on the desk’s live MFP history when a session is open, otherwise on built-in sample data. <b>Deploy</b> needs a live session — the bot trades its own paper account on the same feed.</div>
+      </div>
+      <div class="bots-result" id="botResult"></div>
+    </div>
+    <div class="masthead" style="margin-top:22px"><h3 style="font-size:15px">Deployed</h3><span class="sub">running on the live feed</span></div>
+    <div id="botList" class="bot-list"></div>
+  </section>
+
+  <section class="view" id="view-comps">
+    <div class="masthead"><h2>Competitions</h2><span class="sub">free paper-trading comps · hosted leaderboard</span>
+      <div class="spacer"></div>
+      <button class="btn ghost sm" id="compsOpenExt">Open in browser</button>
+      <button class="btn ghost sm" id="compsSetBtn">Connect hosted app</button>
+    </div>
+    <div id="compsDemo"></div>
+    <div id="compsSetup" class="comps-setup" style="display:none">
+      <p>The competitions app is hosted separately and runs on recorded price data — it never touches your MFP key. Paste the URL of your deployed competitions app to load it here.</p>
+      <input id="compsUrl" class="num" placeholder="https://your-comps-app.onrender.com">
+      <button class="btn gold" id="compsSave">Load competitions</button>
+      <p class="faint" style="margin-top:10px;font-size:12px">Not deployed yet? Build it from the competitions package (Render + Neon) — see DEPLOY.md.</p>
+    </div>
+    <iframe id="compsFrame" class="comps-frame" style="display:none"></iframe>
+  </section>
+  </div><!-- /.main -->
+
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer"></div>
+
+<script src="/web/chart.js"></script>
+<script src="/web/app.js"></script>
+</body>
+</html>
