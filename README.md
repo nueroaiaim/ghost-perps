@@ -1,76 +1,31 @@
-# Ghost Perps Desk — desktop app
-
-The **desk** (the live trading / paper-trading tool) packaged as a native
-desktop app, so your MFP API key never goes near a web host.
-
-## Why a desktop app
-
-MFP's rule is that your API key must not be put into anything built on the web.
-The desk uses your *own* key to open MFP's market-data websocket. Even as a local
-web server that was arguably fine, but a native desktop app removes all doubt:
-
-- The key is stored in **this machine's OS keychain** (Keychain on macOS, Credential
-  Manager on Windows) via `keyring`. It is **never written to disk** by the app and
-  **never sent to any server of ours**.
-- The app runs its own server bound to **127.0.0.1 only** and shows it in a **native
-  window** (pywebview) — not a browser, not a hosted page.
-- The key is used for exactly one thing: opening MFP's market-data websocket
-  **directly from your machine**.
-
-The **competitions** app is separate and stays on the web — it never asks for or
-touches a key (email/password login, recorded price data). Only the desk needs to
-be native.
-
-## Run from source
-
+Ghost Perps
+Paper-trade the perps. A desktop paper-trading terminal for MyFundedPerps — practice real trades on live prices against a faithful model of the actual funded-account rules, so you know whether a session would pass and get paid before you risk an eval.
+Built for the MyFundedPerps Builders Program. Works with MyFundedPerps; not affiliated with or endorsed by MyFundedPerpetuals.
+---
+What it does
+Ghost Perps streams live prices over the MyFundedPerps market-data WebSocket and lets you trade them on paper — no real orders, no risk — while scoring every trade against the real account model:
+Static floor, leverage + notional caps, fees, profit target — the same constraints as a live eval, so a run that passes here is a run that would pass there.
+Full order ticket — market, limit, buy/sell stop, and stop-limit, with a leverage selector capped to your account's real ceiling.
+Draggable on-chart entry / stop / target lines, multi-timeframe charts (1m–D) built from one live feed.
+Account lifecycle — eval → funded → payout, with multiple accounts and per-account status.
+Review loop — trade journal, analytics, calendar, year view, and playbooks, all filterable per account.
+Competitions — a free, shared paper-trading mode (prizes provided by MyFundedPerps once approved).
+Privacy & security
+Your MyFundedPerps API key is read-only and stored only in your operating system's credential store — it is never written to disk, never logged, and never sent to any server.
+The app runs entirely on your own machine (`127.0.0.1`). Nothing about your trading leaves your computer.
+Setup (Windows / macOS / Linux)
+Requires Python 3.10+.
 ```bash
 pip install -r requirements-desktop.txt
+python dryrun_app.py run
+```
+Open the local address it prints (e.g. `http://127.0.0.1:8787`) in your browser. On first launch, paste your MyFundedPerps read-only API key — it's saved to your OS keychain.
+Prefer a native app window instead of a browser tab:
+```bash
 python desk_app.py
 ```
-
-A native window opens on a free local port. First run: pick **Live**, paste your
-MFP key once — it goes straight into the OS keychain.
-
-If no native webview backend is present, it falls back to opening your default
-browser (still 127.0.0.1 + your keychain; nothing changes about key handling).
-
-## Build a standalone app
-
-PyInstaller builds **only for the OS you run it on** — build the Mac app on a Mac,
-the Windows exe on Windows.
-
-```bash
-pip install -r requirements-desktop.txt
-python build_desk.py
-```
-
-Output:
-
-| OS | Result |
-|----|--------|
-| macOS | `dist/Ghost Perps Desk.app` — double-click, or drag to Applications |
-| Windows | `dist/Ghost Perps Desk/Ghost Perps Desk.exe` |
-| Linux | `dist/Ghost Perps Desk/Ghost Perps Desk` |
-
-The key is read at runtime from the keychain, so it is never baked into the build.
-
-### Platform notes
-- **Windows** uses the WebView2 runtime (preinstalled on Windows 10/11). pywebview
-  pulls it in; if a machine lacks it, install Microsoft's "Evergreen" WebView2.
-- **macOS** uses WKWebView via pyobjc (installed with `pywebview`). The first launch
-  of an unsigned `.app` needs right-click → Open (or `xattr -dr com.apple.quarantine
-  "Ghost Perps Desk.app"`). For distribution, sign + notarize with your Apple ID.
-- **Linux** uses the GTK (or Qt) backend — `pip install pywebview[gtk]` or `[qt]`.
-
-## Where your data lives
-
-- **Key:** OS keychain (not in the app, not on our servers).
-- **Journal / accounts / playbooks:** `~/Dry Run/` (macOS/Linux) or
-  `%APPDATA%\Dry Run\` (Windows).
-
-## Files
-
-- `desk_app.py` — native launcher (starts the local server, opens the window)
-- `build_desk.py` — one-command PyInstaller build
-- `requirements-desktop.txt` — desk runtime + pywebview + pyinstaller
-- `dryrun/`, `web/` — the desk engine and UI
+To build a standalone double-click app, see `README-DESKTOP.md`.
+How it connects
+Ghost Perps uses the MyFundedPerps market-data WebSocket for live prices (one connection — it does not burn your REST request quota) and a single `GET /v1/markets` call to resolve the instrument. It places no orders on the Service; all trading is simulated locally.
+---
+Ghost Perps is an independent tool built on the MyFundedPerps developer API. "MyFundedPerps" and "MyFundedPerpetuals" are trademarks of their respective owner.
